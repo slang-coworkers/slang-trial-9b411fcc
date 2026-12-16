@@ -2363,15 +2363,6 @@ struct ForwardDiffTranslationContext
         }
     }
 
-    bool isLocalPointer(IRInst* ptrInst)
-    {
-        // If it's not a local var or a function parameter, then it's probably
-        // referencing something outside the function scope.
-        //
-        auto addr = getRootAddr(ptrInst);
-        return as<IRVar>(addr) || as<IRParam, IRDynamicCastBehavior::NoUnwrap>(addr);
-    }
-
     void lowerSwizzledStores(IRModule* module, IRFunc* func)
     {
         List<IRInst*> instsToRemove;
@@ -2720,6 +2711,7 @@ struct ForwardDiffTranslationContext
         case kIROp_IRem:
         case kIROp_ByteAddressBufferLoad:
         case kIROp_ByteAddressBufferStore:
+        case kIROp_GetEquivalentStructuredBuffer:
         case kIROp_StructuredBufferLoad:
         case kIROp_RWStructuredBufferLoad:
         case kIROp_RWStructuredBufferLoadStatus:
@@ -2812,6 +2804,11 @@ struct ForwardDiffTranslationContext
             SLANG_UNEXPECTED("MakeExistentialWithRTTI inst is not expected in autodiff pass.");
             break;
         }
+
+        // Atomic operations are non-differentiable side effects on buffer, groupshared or
+        // texel memory, like a store to a buffer, so the primal code keeps them as they are.
+        if (as<IRAtomicOperation>(origInst))
+            return translateNonDiffInst(builder, origInst);
 
         return InstPair(nullptr, nullptr);
     }

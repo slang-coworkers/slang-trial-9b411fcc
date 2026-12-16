@@ -11,8 +11,8 @@ namespace Slang
 // and array elements. For example,
 //  load(elementPtr(arr, 1)) ==> elementExtract(load(arr), 1)
 //  store(fieldAddr(s, field_key), val) ==> store(s, updateField(load(s), fieldKey, val))
-// After this transform, all address operands of `load` and `store` insts will be either a var or a
-// param.
+// After this transform, all address operands of `load` and `store` insts that point into memory
+// owned by the function will be either a var or a param.
 
 struct AddressInstEliminationContext
 {
@@ -137,6 +137,14 @@ struct AddressInstEliminationContext
                         continue;
 
                     if (ptrType->getAddressSpace() == AddressSpace::UserPointer)
+                        continue;
+
+                    // Only memory owned by the function can become SSA values. We keep an
+                    // access to a buffer element, a texel or a groupshared variable as it is,
+                    // because rewriting it into a load and store of the whole root would
+                    // overwrite other threads' writes and would leave an atomic operation
+                    // without the address it needs.
+                    if (!isLocalPointer(inst))
                         continue;
 
                     workList.add(inst);
