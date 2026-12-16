@@ -1050,6 +1050,12 @@ void getTypeNameHint(StringBuilder& sb, IRInst* type)
     }
 }
 
+bool isLocalPointer(IRInst* ptrInst)
+{
+    auto addr = getRootAddr(ptrInst);
+    return as<IRVar>(addr) || as<IRParam, IRDynamicCastBehavior::NoUnwrap>(addr);
+}
+
 IRInst* getRootAddr(IRInst* addr)
 {
     for (;;)
