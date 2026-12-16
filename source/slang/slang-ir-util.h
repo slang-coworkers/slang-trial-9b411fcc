@@ -385,9 +385,9 @@ IRInst* getRootAddr(
     List<IRInst*>& outAccessChain,
     List<IRInst*>* outTypes = nullptr);
 
-// Return true if `ptrInst` is rooted in a local variable or a parameter of its function,
-// and false if it refers to memory outside the function scope, such as a buffer element,
-// a texel or a global or groupshared variable.
+// Return true if `ptrInst` is rooted in a local variable of its function, and false if it
+// refers to memory the function does not own, such as a buffer element, a texel, a global or
+// groupshared variable, or the caller's memory behind a `__ref` parameter.
 bool isLocalPointer(IRInst* ptrInst);
 
 bool canAddressesPotentiallyAlias(IRGlobalValueWithCode* func, IRInst* addr1, IRInst* addr2);
