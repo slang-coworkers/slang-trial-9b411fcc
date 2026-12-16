@@ -2711,6 +2711,7 @@ struct ForwardDiffTranslationContext
         case kIROp_IRem:
         case kIROp_ByteAddressBufferLoad:
         case kIROp_ByteAddressBufferStore:
+        case kIROp_GetEquivalentStructuredBuffer:
         case kIROp_StructuredBufferLoad:
         case kIROp_RWStructuredBufferLoad:
         case kIROp_RWStructuredBufferLoadStatus:
@@ -2803,6 +2804,11 @@ struct ForwardDiffTranslationContext
             SLANG_UNEXPECTED("MakeExistentialWithRTTI inst is not expected in autodiff pass.");
             break;
         }
+
+        // Atomic operations are non-differentiable side effects on buffer, groupshared or
+        // texel memory, like a store to a buffer, so the primal code keeps them as they are.
+        if (as<IRAtomicOperation>(origInst))
+            return translateNonDiffInst(builder, origInst);
 
         return InstPair(nullptr, nullptr);
     }
